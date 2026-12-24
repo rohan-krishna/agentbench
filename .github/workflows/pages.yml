@@ -22,7 +22,7 @@ jobs:
             - run: npm run site:build
             - run: npx playwright install --with-deps chromium
             - run: npm run site:test
-            - uses: actions/upload-pages-artifact@v3
+            - uses: actions/upload-pages-artifact@v5
               if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
               with:
                   path: target/pages
@@ -39,4 +39,4 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - id: deployment
-              uses: actions/deploy-pages@v4
+              uses: actions/deploy-pages@v5

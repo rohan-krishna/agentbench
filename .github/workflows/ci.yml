@@ -95,7 +95,7 @@ jobs:
               if: ${{ !inputs.local_inference }}
               run: bash tests/acceptance.sh
 
-            - uses: actions/setup-python@v6
+            - uses: actions/setup-python@v7
               if: inputs.local_inference
               with:
                   python-version: '3.13'
