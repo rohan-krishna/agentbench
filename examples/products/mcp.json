@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "simulated-product": {
+            "command": "/absolute/path/to/agentbench/target/release/agentbench-mcp",
+            "env": {
+                "AGENTBENCH_PRODUCT_URL": "http://127.0.0.1:18080/api/v1/product",
+                "AGENTBENCH_AGENT_TOKEN": "${AGENTBENCH_AGENT_TOKEN}"
+            }
+        }
+    }
+}

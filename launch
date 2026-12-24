@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+team=${BENCH_TEAM:-local}
+case "$team" in *[!a-z0-9-]*) echo 'Use lowercase letters, numbers and hyphens for BENCH_TEAM' >&2; exit 1;; esac
+umask 077
+file="deploy/.$team.env"
+compose() { docker compose --env-file "$file" -p "agentbench-$team" -f deploy/compose.yaml "$@"; }
+if [ ! -f "$file" ]; then
+    password=$(openssl rand -hex 32)
+    key=$(openssl rand -base64 32)
+    (set -C; printf 'BENCH_DB_PASSWORD=%s\nBENCH_KEY=base64:%s\nBENCH_PORT=%s\n' "$password" "$key" "${BENCH_PORT:-18080}" > "$file")
+fi
+case "${1:-start}" in
+  stop) compose down ;;
+  operator) compose exec app agentbench worlds:operator ;;
+  logs) compose logs --tail 80 app ;;
+  start)
+    compose build app
+    compose up -d --wait db
+    compose run --rm app agentbench migrate --force
+    compose up -d app
+    port=$(compose port app 18080)
+    for attempt in $(seq 1 60); do
+        if curl -fs "http://$port/up" >/dev/null; then
+            if [ ! -f "$file.ready" ]; then
+                compose exec app agentbench worlds:operator
+                touch "$file.ready"
+            fi
+            echo "Open http://$port/worlds"
+            exit 0
+        fi
+        sleep 1
+    done
+    compose logs --tail 20 app
+    exit 1 ;;
+  *) echo 'Usage: ./launch [start|stop|operator|logs]' >&2; exit 1 ;;
+esac

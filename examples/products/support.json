@@ -1,0 +1,82 @@
+{
+    "name": "Support inbox",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "tickets": {
+                "case_01": {
+                    "subject": "Invoice missing",
+                    "status": "open",
+                    "priority": "normal",
+                    "owner": "unassigned",
+                    "reply": ""
+                },
+                "case_02": {
+                    "subject": "Change a delivery",
+                    "status": "open",
+                    "priority": "high",
+                    "owner": "Sana",
+                    "reply": ""
+                }
+            }
+        },
+        "actions": {
+            "open_ticket": {
+                "collection": "tickets",
+                "description": "Create a ticket with a new case identifier.",
+                "create": true,
+                "inputs": {
+                    "subject": "string",
+                    "status": "string",
+                    "priority": "string",
+                    "owner": "string",
+                    "reply": "string"
+                },
+                "guards": [{ "left": { "input": "status" }, "op": "eq", "right": "open", "code": "invalid_status" }]
+            },
+            "claim": {
+                "collection": "tickets",
+                "description": "Claim an unassigned case.",
+                "inputs": { "name": "string" },
+                "guards": [
+                    { "left": { "field": "owner" }, "op": "eq", "right": "unassigned", "code": "already_claimed" }
+                ],
+                "changes": [{ "field": "owner", "op": "set", "value": { "input": "name" } }]
+            },
+            "resolve": {
+                "collection": "tickets",
+                "description": "Close an assigned case with a reply.",
+                "inputs": { "message": "string" },
+                "guards": [
+                    { "left": { "field": "owner" }, "op": "ne", "right": "unassigned", "code": "claim_first" },
+                    { "left": { "input": "message" }, "op": "ne", "right": "", "code": "empty_reply" },
+                    { "left": { "field": "status" }, "op": "eq", "right": "open", "code": "already_closed" }
+                ],
+                "changes": [
+                    { "field": "status", "op": "set", "value": "resolved" },
+                    { "field": "reply", "op": "set", "value": { "input": "message" } }
+                ]
+            },
+            "escalate": {
+                "collection": "tickets",
+                "description": "Raise the priority of an open ticket.",
+                "actor_only": true,
+                "guards": [{ "left": { "field": "status" }, "op": "eq", "right": "open", "code": "already_closed" }],
+                "changes": [{ "field": "priority", "op": "set", "value": "high" }]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 120000,
+                "kind": "run_action",
+                "actor": "sla_monitor",
+                "invocation": { "action": "escalate", "record_id": "case_01" }
+            }
+        ]
+    }
+}

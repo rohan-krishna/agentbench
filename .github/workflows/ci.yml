@@ -1,0 +1,171 @@
+name: CI
+
+on:
+    push:
+        branches: [main, master, 0.x]
+    pull_request:
+    schedule:
+        - cron: '17 4 * * 1'
+    workflow_dispatch:
+        inputs:
+            local_inference:
+                description: Also run the optional legacy local-model suite
+                type: boolean
+                default: false
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    rust:
+        name: Rust
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: laravel
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            # Override .cargo/config.toml's shared local build-dir for rust-cache...
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - name: Check formatting
+              run: cargo fmt --all -- --check
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Lint
+              run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+            - name: Test kernel independently
+              run: cargo test -p agentbench-simulation --locked
+
+            - name: Validate public starter definitions
+              run: |
+                  cargo build --locked -p agentbench-simulation --example verify-world
+                  for world in examples/products/*.json; do
+                      case "$world" in */mcp.json|*.trace.json) continue ;; esac
+                      target/debug/examples/verify-world "$world"
+                  done
+
+            - name: Test workspace
+              run: cargo test --workspace --locked
+
+            - name: Build local MCP bridge
+              run: cargo build -p agentbench-mcp --release --locked
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Build the local server and browser assets
+              run: |
+                  cargo build --locked
+                  npm ci
+                  npm run build
+                  sudo apt-get update
+                  sudo apt-get install -y expect jq
+                  npx playwright install --with-deps chromium
+
+            - name: Run REST, MCP, concurrency and console acceptance tests
+              if: ${{ !inputs.local_inference }}
+              run: bash tests/acceptance.sh
+
+            - uses: actions/setup-python@v6
+              if: inputs.local_inference
+              with:
+                  python-version: '3.13'
+
+            - uses: shivammathur/setup-php@v2
+              if: inputs.local_inference
+              with:
+                  php-version: '8.5'
+                  tools: composer
+                  coverage: none
+
+            - name: Exercise pinned upstream agents and stateful tools with local inference
+              if: inputs.local_inference
+              timeout-minutes: 90
+              env:
+                  MODEL: qwen2.5:7b
+                  AGENTBENCH_FRAMEWORKS: '1'
+                  AGENTBENCH_UPSTREAM: '1'
+                  LIVE_STREAM: '1'
+              run: |
+                  python -m pip install uv
+                  cd tests/frameworks
+                  uv sync --frozen --python 3.13
+                  npm ci --ignore-scripts
+                  composer install --no-interaction --no-scripts --no-plugins
+                  node upstream-run.mjs --fetch
+                  cd ../..
+                  docker run --detach --name local-inference -p 127.0.0.1:18531:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
+                  trap 'docker stop local-inference' EXIT
+                  for attempt in {1..60}; do
+                    curl -fsS http://127.0.0.1:18531/api/tags && break
+                    sleep 1
+                  done
+                  docker exec local-inference ollama pull "$MODEL"
+                  bash tests/acceptance.sh
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Typecheck
+              run: npm run types:check
+
+            - name: Lint and format
+              run: npm run check
+
+            - name: Build assets
+              run: npm run build
+
+    launcher:
+        name: Docker first launch
+        runs-on: ubuntu-latest
+        timeout-minutes: 35
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - run: sudo apt-get update && sudo apt-get install -y expect
+            - run: npx playwright install --with-deps chromium
+            - run: bash tests/launch.sh

@@ -1,0 +1,10 @@
+{
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@ai-sdk/openai": "^4.0.143",
+        "@mastra/core": "^1.91.0",
+        "ai": "^7.1.18",
+        "zod": "^4.6.7"
+    }
+}

@@ -1,0 +1,54 @@
+{
+    "name": "Shared calendar",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "slots": {
+                "slot_01": { "time": "09:30 UTC", "host": "Ava", "booked": false, "guest": "" },
+                "slot_02": { "time": "10:00 UTC", "host": "Ava", "booked": false, "guest": "" },
+                "slot_03": { "time": "10:30 UTC", "host": "Ava", "booked": true, "guest": "Max" }
+            }
+        },
+        "actions": {
+            "book": {
+                "collection": "slots",
+                "description": "Book an open time slot.",
+                "inputs": { "guest": "string" },
+                "guards": [
+                    { "left": { "field": "booked" }, "op": "eq", "right": false, "code": "slot_taken" },
+                    { "left": { "input": "guest" }, "op": "ne", "right": "", "code": "guest_required" }
+                ],
+                "changes": [
+                    { "field": "booked", "op": "set", "value": true },
+                    { "field": "guest", "op": "set", "value": { "input": "guest" } }
+                ]
+            },
+            "cancel": {
+                "collection": "slots",
+                "description": "Release a booking for a matching guest.",
+                "inputs": { "guest": "string" },
+                "guards": [
+                    { "left": { "field": "booked" }, "op": "eq", "right": true, "code": "already_free" },
+                    { "left": { "field": "guest" }, "op": "eq", "right": { "input": "guest" }, "code": "wrong_guest" }
+                ],
+                "changes": [
+                    { "field": "booked", "op": "set", "value": false },
+                    { "field": "guest", "op": "set", "value": "" }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": "unavailable_before_commit",
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "other_guest",
+                "invocation": { "action": "book", "record_id": "slot_01", "inputs": { "guest": "Leo" } }
+            }
+        ]
+    }
+}

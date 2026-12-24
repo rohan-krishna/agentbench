@@ -1,0 +1,51 @@
+{
+    "name": "Returns desk",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "orders": {
+                "ord_01": { "item": "sku_01", "status": "paid", "units": 2, "refund_cents": 0, "total_cents": 8500 },
+                "ord_02": { "item": "sku_01", "status": "shipped", "units": 1, "refund_cents": 0, "total_cents": 4250 }
+            },
+            "inventory": { "sku_01": { "available": 7, "title": "Field jacket" } }
+        },
+        "actions": {
+            "refund": {
+                "collection": "orders",
+                "description": "Refund an unshipped order and return its units to stock.",
+                "guards": [{ "left": { "field": "status" }, "op": "eq", "right": "paid", "code": "not_refundable" }],
+                "changes": [
+                    { "field": "status", "op": "set", "value": "refunded" },
+                    { "field": "refund_cents", "op": "set", "value": { "field": "total_cents" } },
+                    {
+                        "collection": "inventory",
+                        "via": "item",
+                        "field": "available",
+                        "op": "add",
+                        "value": { "field": "units" }
+                    }
+                ]
+            },
+            "ship": {
+                "collection": "orders",
+                "description": "Dispatch a paid order.",
+                "actor_only": true,
+                "guards": [{ "left": { "field": "status" }, "op": "eq", "right": "paid", "code": "not_paid" }],
+                "changes": [{ "field": "status", "op": "set", "value": "shipped" }]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": "timeout_after_commit",
+        "events": [
+            {
+                "after_ms": 60000,
+                "kind": "run_action",
+                "actor": "warehouse",
+                "invocation": { "action": "ship", "record_id": "ord_01" }
+            }
+        ]
+    }
+}

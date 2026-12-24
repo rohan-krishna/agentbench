@@ -1,0 +1,9 @@
+{
+    "require": {
+        "laravel/ai": "^1.7",
+        "laravel/framework": "^13.49"
+    },
+    "config": {
+        "allow-plugins": false
+    }
+}

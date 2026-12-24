@@ -1,0 +1,91 @@
+{
+    "name": "Subscription renewals",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "subscriptions": {
+                "item_01": {
+                    "title": "Studio annual",
+                    "status": "active",
+                    "locked": false
+                },
+                "item_02": {
+                    "title": "Enterprise annual",
+                    "status": "active",
+                    "locked": true
+                }
+            }
+        },
+        "actions": {
+            "cancel": {
+                "collection": "subscriptions",
+                "description": "Move a record from active to cancelled.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "active",
+                        "code": "window_closed"
+                    },
+                    {
+                        "left": {
+                            "field": "locked"
+                        },
+                        "op": "eq",
+                        "right": false,
+                        "code": "contract_locked"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "cancelled"
+                    }
+                ]
+            },
+            "renew": {
+                "collection": "subscriptions",
+                "description": "Move a record from active to renewed.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "active",
+                        "code": "window_closed"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "renewed"
+                    }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "billing_job",
+                "invocation": {
+                    "action": "renew",
+                    "record_id": "item_01",
+                    "inputs": {}
+                }
+            }
+        ]
+    }
+}

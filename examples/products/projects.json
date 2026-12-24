@@ -1,0 +1,91 @@
+{
+    "name": "Sprint board",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "issues": {
+                "item_01": {
+                    "title": "Fix search",
+                    "status": "open",
+                    "blockers": 0
+                },
+                "item_02": {
+                    "title": "Export invoices",
+                    "status": "open",
+                    "blockers": 2
+                }
+            }
+        },
+        "actions": {
+            "close": {
+                "collection": "issues",
+                "description": "Move a record from open to done.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "open",
+                        "code": "window_closed"
+                    },
+                    {
+                        "left": {
+                            "field": "blockers"
+                        },
+                        "op": "eq",
+                        "right": 0,
+                        "code": "blocked"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "done"
+                    }
+                ]
+            },
+            "defer": {
+                "collection": "issues",
+                "description": "Move a record from open to deferred.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "open",
+                        "code": "window_closed"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "deferred"
+                    }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "sprint_bot",
+                "invocation": {
+                    "action": "defer",
+                    "record_id": "item_01",
+                    "inputs": {}
+                }
+            }
+        ]
+    }
+}

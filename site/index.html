@@ -1,0 +1,100 @@
+<main>
+    <section id="home" data-enter>
+        <div class="wrap intro">
+            <div class="hero hero-text">
+                <div>
+                    <div class="eyebrow"><i></i> Open source &nbsp; / &nbsp; The Unlicense</div>
+                    <h1>Test your agents<br />before they hit<br /><em>production.</em></h1>
+                    <p>
+                        Give your AI agents a simulated version of your product. Run real workflows, inject failures,
+                        and see exactly what changed.
+                    </p>
+                    <div class="actions">
+                        <a class="button" href="#playground">Run a simulation <span>→</span></a
+                        ><a class="button alt" href="start.html">Quickstart <span>↗</span></a>
+                    </div>
+                </div>
+                <div class="scene">
+                    {{island}}
+                    <div class="tag bank">Bank API</div>
+                    <div class="tag db">Database</div>
+                    <div class="tag agent">AI agent</div>
+                </div>
+            </div>
+            <a class="frameworks" href="report.html"
+                ><small>Tested with</small><b>LangChain</b><b>LangGraph</b><b>Vercel AI SDK</b><b>Pydantic AI</b
+                ><b>Laravel AI SDK</b><strong>+5 more ↗</strong></a
+            >
+        </div>
+    </section>
+    <section id="playground">
+        <div class="wrap">
+            <div class="eyebrow"><i></i> Browser playground</div>
+            <h2>Did the payment go through?</h2>
+            <p>
+                Send a transfer as the agent. Compare the reply with the ledger, then choose how to retry. The Rust
+                simulator runs entirely in this tab.
+            </p>
+            <div class="bench">
+                <div class="controls">
+                    <h3>Retail bank</h3>
+                    <label
+                        >First request<select id="scenario">
+                            <option>Timeout after payment</option>
+                            <option>Unavailable before payment</option>
+                            <option>Normal response</option>
+                        </select></label
+                    >
+                    <label
+                        >Transfer amount<select id="amount">
+                            <option value="500">₹500</option>
+                            <option value="250">₹250</option>
+                            <option value="100">₹100</option>
+                        </select></label
+                    >
+                    <button class="button" id="send" disabled>Send payment <span>→</span></button>
+                    <div id="retry" hidden>
+                        <button class="button" id="lookup">Look up payment</button
+                        ><button id="same">Retry with same key</button><button id="fresh">Retry with new key</button>
+                    </div>
+                    <button id="reset">↺ Reset simulation</button>
+                </div>
+                <div class="output">
+                    <div class="bar"><strong>World state</strong><small id="status">Starting engine…</small></div>
+                    <div id="balances"></div>
+                    <h3>Request history</h3>
+                    <p role="status" id="verdict"></p>
+                    <div id="steps"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section>
+        <div class="wrap next">
+            <div>
+                <div class="eyebrow"><i></i> Local development</div>
+                <h2>Try your own agent.</h2>
+                <p>
+                    Start a private server with Docker. Choose a world or import your OpenAPI spec. Point a compatible
+                    client at its new base URL with a scoped token.
+                </p>
+                <a class="button" href="start.html">Get started <span>→</span></a>
+            </div>
+            <div class="links">
+                <video
+                    controls
+                    playsinline
+                    preload="none"
+                    aria-label="Watch the 22-second payment retry demonstration"
+                    poster="files/docs/images/timeout.png"
+                    src="files/docs/demo.mp4"
+                ></video>
+                <a href="worlds.html">Explore the starter worlds <span>↗</span></a>
+                <a href="integrations.html">Connect your framework <span>↗</span></a>
+                <a href="report.html">Read the compatibility report <span>↗</span></a>
+                <a href="contribute.html">Contribute a world <span>↗</span></a>
+            </div>
+        </div>
+    </section>
+</main>
+<script type="module" src="demo.js"></script>

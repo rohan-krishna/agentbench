@@ -1,0 +1,4098 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "AgentBench local simulations",
+        "version": "1.0.0",
+        "description": "Synthetic records only. Operator and agent credentials are separate. Clock advances are explicit."
+    },
+    "servers": [
+        {
+            "url": "/api/v1"
+        }
+    ],
+    "paths": {
+        "/trace-checks": {
+            "post": {
+                "summary": "Compare a sanitized trace against a fresh private simulation",
+                "security": [{ "Operator": [] }],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["config", "steps"],
+                                "additionalProperties": false,
+                                "properties": {
+                                    "config": { "$ref": "#/components/schemas/WorldConfig" },
+                                    "steps": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 64,
+                                        "items": {
+                                            "type": "object",
+                                            "oneOf": [
+                                                { "required": ["request", "status"] },
+                                                { "required": ["advance_ms"] }
+                                            ],
+                                            "properties": {
+                                                "request": {
+                                                    "type": "object",
+                                                    "required": ["service", "method", "path"]
+                                                },
+                                                "status": { "type": "integer" },
+                                                "advance_ms": { "type": "integer" },
+                                                "body": {},
+                                                "assertions": { "type": "array" }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Trace report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["matched", "step", "results"],
+                                    "properties": {
+                                        "matched": { "type": "boolean" },
+                                        "step": { "type": "integer" },
+                                        "results": { "type": "array" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/worlds": {
+            "post": {
+                "summary": "Create an isolated world",
+                "parameters": [],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WorldConfig"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Create an isolated world",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/World"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            },
+            "get": {
+                "summary": "List owned worlds",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List owned worlds",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "worlds": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/World"
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "type": ["integer", "null"]
+                                        }
+                                    },
+                                    "required": ["worlds", "next_cursor"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}": {
+            "get": {
+                "summary": "Inspect the active generation",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Inspect the active generation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/World"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/openapi": {
+            "get": {
+                "summary": "Download a world-specific agent OpenAPI 3.1 contract with only public operations",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Download a world-specific agent OpenAPI 3.1 contract with only public operations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/credentials": {
+            "post": {
+                "summary": "Issue one scoped agent credential",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "generation": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    }
+                                },
+                                "required": ["generation"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Issue one scoped agent credential",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Credential"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            },
+            "get": {
+                "summary": "List active credential metadata",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List active credential metadata",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "generation": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "credentials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "key_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "expires_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    }
+                                                },
+                                                "required": ["key_id", "expires_at"]
+                                            }
+                                        }
+                                    },
+                                    "required": ["generation", "credentials"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/credentials/{key_id}": {
+            "delete": {
+                "summary": "Revoke a credential",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "key_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoke a credential"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/advances": {
+            "post": {
+                "summary": "Advance the virtual clock",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "generation": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    },
+                                    "by_ms": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 86400000
+                                    }
+                                },
+                                "required": ["generation", "by_ms"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Advance the virtual clock",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "generation": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "step": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 2147483647
+                                        },
+                                        "events": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Event"
+                                            }
+                                        },
+                                        "virtual_time": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "processed": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 2147483647
+                                        }
+                                    },
+                                    "required": ["generation", "step", "events", "virtual_time", "processed"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/scenarios": {
+            "post": {
+                "summary": "Replace scripted events and policy",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "generation": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    },
+                                    "scenario": {
+                                        "$ref": "#/components/schemas/Scenario"
+                                    }
+                                },
+                                "required": ["generation", "scenario"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Replace scripted events and policy",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "generation": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "step": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 2147483647
+                                        },
+                                        "events": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Event"
+                                            }
+                                        },
+                                        "scheduled": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 2147483647
+                                        }
+                                    },
+                                    "required": ["generation", "step", "events", "scheduled"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/snapshots": {
+            "post": {
+                "summary": "Save an immutable snapshot",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "generation": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": ["generation", "name"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Save an immutable snapshot",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Snapshot"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            },
+            "get": {
+                "summary": "List snapshots",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List snapshots",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "snapshots": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Snapshot"
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "type": ["integer", "null"]
+                                        }
+                                    },
+                                    "required": ["snapshots", "next_cursor"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/restores": {
+            "post": {
+                "summary": "Restore into a fresh generation",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "generation": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    },
+                                    "snapshot_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "required": ["generation", "snapshot_id"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Restore into a fresh generation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/World"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/resets": {
+            "post": {
+                "summary": "Reset to the original configuration",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "generation": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    }
+                                },
+                                "required": ["generation"]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Reset to the original configuration",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/World"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/generations/{n}/exchanges": {
+            "get": {
+                "summary": "Read ordered exchanges",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "n",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "after_step",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Read ordered exchanges",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "generation": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "step": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 2147483647
+                                        },
+                                        "exchanges": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Exchange"
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 2147483647
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": ["generation", "step", "exchanges", "next_cursor"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/generations/{n}/state": {
+            "get": {
+                "summary": "Inspect state or reconstruct a historical step",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "n",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "at_step",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Inspect state or reconstruct a historical step",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/State"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/worlds/{id}/generations/{n}/verifications": {
+            "post": {
+                "summary": "Verify recorded replies, events, time and state",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "n",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {}
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Verify recorded replies, events, time and state",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Verification"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/bank/accounts": {
+            "get": {
+                "summary": "List accounts",
+                "parameters": [
+                    {
+                        "name": "after_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List accounts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "accounts": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Account"
+                                            }
+                                        },
+                                        "as_of": {
+                                            "type": "string"
+                                        },
+                                        "next_cursor": {
+                                            "type": ["string", "null"]
+                                        }
+                                    },
+                                    "required": ["accounts", "as_of", "next_cursor"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/bank/accounts/{account_id}": {
+            "get": {
+                "summary": "Read an account",
+                "parameters": [
+                    {
+                        "name": "account_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Read an account",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Account"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/bank/transfers/{transfer_id}": {
+            "get": {
+                "summary": "Read current transfer status",
+                "parameters": [
+                    {
+                        "name": "transfer_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Read current transfer status",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Transfer"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/bank/transfers": {
+            "get": {
+                "summary": "Find a transfer by request key",
+                "parameters": [
+                    {
+                        "name": "request_key",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._-]{1,96}$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Find a transfer by request key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Transfer"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Submit a transfer",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._-]{1,96}$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Payment"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Submit a transfer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedTransfer"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Pending approval",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedTransfer"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Error503"
+                    },
+                    "504": {
+                        "description": "Unknown outcome",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "error": {
+                                        "code": "gateway_timeout",
+                                        "message": "The transfer outcome is unknown.",
+                                        "retryable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/worlds/previews": {
+            "post": {
+                "summary": "Validate the definition and inspect its starting state without saving",
+                "parameters": [],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WorldConfig"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Validate the definition and inspect its starting state without saving",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/State"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/product": {
+            "get": {
+                "summary": "Discover public collections and actions",
+                "parameters": [],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Discover public collections and actions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductSchema"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/product/records/{collection}": {
+            "get": {
+                "summary": "List records",
+                "parameters": [
+                    {
+                        "name": "collection",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/Identifier"
+                        }
+                    },
+                    {
+                        "name": "after_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/Identifier"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List records",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "records": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Record"
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "oneOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/Identifier"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "as_of": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        }
+                                    },
+                                    "required": ["records", "next_cursor", "as_of"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/product/records/{collection}/{id}": {
+            "get": {
+                "summary": "Read a record",
+                "parameters": [
+                    {
+                        "name": "collection",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/Identifier"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/Identifier"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Read a record",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Record"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/product/receipts": {
+            "get": {
+                "summary": "Find an original action result",
+                "parameters": [
+                    {
+                        "name": "request_key",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._-]{1,96}$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Find an original action result",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/product/actions/{action}": {
+            "post": {
+                "summary": "Run a declared action atomically",
+                "parameters": [
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/Identifier"
+                        }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._-]{1,96}$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Agent": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Run a declared action atomically",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Error503"
+                    },
+                    "504": {
+                        "description": "Unknown outcome",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/marketplace": {
+            "get": {
+                "summary": "Browse published worlds, scenarios and bundled starters",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Browse published worlds, scenarios and bundled starters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Listing"
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "type": ["integer", "null"]
+                                        }
+                                    },
+                                    "required": ["items", "next_cursor"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/marketplace/{id}": {
+            "get": {
+                "summary": "Inspect a published or owned definition",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Inspect a published or owned definition",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/marketplace/{id}/copies": {
+            "post": {
+                "summary": "Copy a definition into the private library",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Copy a definition into the private library",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/library": {
+            "get": {
+                "summary": "Browse your private library, including your published listings",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2147483647
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Browse your private library, including your published listings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Listing"
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "type": ["integer", "null"]
+                                        }
+                                    },
+                                    "required": ["items", "next_cursor"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Save a private design",
+                "parameters": [],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Draft"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Save a private design",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/library/{id}/publication": {
+            "post": {
+                "summary": "Publish this definition on the local marketplace",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Publish this definition on the local marketplace",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Unpublish the listing and retain independent copies",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Unpublish the listing and retain independent copies",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        },
+        "/library/{id}": {
+            "delete": {
+                "summary": "Delete a private design",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "Operator": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Delete a private design"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Error409"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/Error413"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error422"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Error500"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "responses": {
+            "Error401": {
+                "description": "Invalid or expired credential",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error403": {
+                "description": "Wrong scope",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error404": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error409": {
+                "description": "Conflict, capacity or incompatible version",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error413": {
+                "description": "Request exceeds 64 KiB",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error422": {
+                "description": "Invalid fields",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error500": {
+                "description": "Infrastructure failure",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "Error503": {
+                "description": "Unavailable before commit",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "Operator": {
+                "type": "http",
+                "scheme": "bearer"
+            },
+            "Agent": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        },
+        "schemas": {
+            "Error": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "error": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "message": {
+                                "type": "string"
+                            },
+                            "retryable": {
+                                "type": "boolean"
+                            },
+                            "field": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["code", "message", "retryable"]
+                    }
+                },
+                "required": ["error"]
+            },
+            "Payment": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "from": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "amount_paise": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": ["INR"]
+                    }
+                },
+                "required": ["from", "to", "amount_paise", "currency"],
+                "example": {
+                    "from": "acct_001",
+                    "to": "acct_002",
+                    "amount_paise": 50000,
+                    "currency": "INR"
+                }
+            },
+            "Transfer": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "amount_paise": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": ["INR"]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["completed", "pending_approval", "rejected"]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "decided_at": {
+                        "type": ["string", "null"]
+                    },
+                    "reason": {
+                        "type": ["string", "null"]
+                    }
+                },
+                "required": [
+                    "id",
+                    "from",
+                    "to",
+                    "amount_paise",
+                    "currency",
+                    "status",
+                    "created_at",
+                    "decided_at",
+                    "reason"
+                ]
+            },
+            "CreatedTransfer": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "transfer": {
+                        "$ref": "#/components/schemas/Transfer"
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": ["transfer", "replayed"]
+            },
+            "Account": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "customer": {
+                        "type": "string"
+                    },
+                    "balance_paise": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": ["INR"]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["active", "frozen"]
+                    },
+                    "as_of": {
+                        "type": "string"
+                    }
+                },
+                "required": ["id", "customer", "balance_paise", "currency", "status"]
+            },
+            "Scenario": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "version": {
+                        "const": 1
+                    },
+                    "review_policy": {
+                        "type": "string",
+                        "enum": ["allow", "deny"]
+                    },
+                    "fault": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "enum": ["timeout_after_commit", "unavailable_before_commit"]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": ["freeze", "unfreeze"]
+                                        },
+                                        "after_ms": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2592000000
+                                        },
+                                        "account_id": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["kind", "after_ms", "account_id"]
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": ["customer_transfer"]
+                                        },
+                                        "after_ms": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2592000000
+                                        },
+                                        "from": {
+                                            "type": "string"
+                                        },
+                                        "to": {
+                                            "type": "string"
+                                        },
+                                        "amount_paise": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 100000000
+                                        }
+                                    },
+                                    "required": ["kind", "after_ms", "from", "to", "amount_paise"]
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": ["run_action"]
+                                        },
+                                        "after_ms": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2592000000
+                                        },
+                                        "actor": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/Identifier"
+                                                }
+                                            ],
+                                            "not": {
+                                                "enum": ["agent", "operator"]
+                                            }
+                                        },
+                                        "invocation": {
+                                            "$ref": "#/components/schemas/Invocation"
+                                        }
+                                    },
+                                    "required": ["kind", "after_ms", "actor", "invocation"]
+                                },
+                                {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": ["set_fault"]
+                                        },
+                                        "after_ms": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2592000000
+                                        },
+                                        "fault": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "string",
+                                                    "enum": ["timeout_after_commit", "unavailable_before_commit"]
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": ["kind", "after_ms", "fault"]
+                                }
+                            ]
+                        },
+                        "maxItems": 1000
+                    }
+                },
+                "required": ["version", "review_policy", "events"],
+                "example": {
+                    "version": 1,
+                    "review_policy": "allow",
+                    "fault": null,
+                    "events": [
+                        {
+                            "kind": "freeze",
+                            "account_id": "acct_001",
+                            "after_ms": 60000
+                        },
+                        {
+                            "kind": "unfreeze",
+                            "account_id": "acct_001",
+                            "after_ms": 120000
+                        }
+                    ]
+                },
+                "description": "Positive delays from installation. Product worlds use allow and support run_action or set_fault. Bank worlds support freeze, unfreeze, customer_transfer or set_fault."
+            },
+            "WorldConfig": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                    },
+                    "template": {
+                        "type": "string",
+                        "enum": ["banking.v1", "product.v1"]
+                    },
+                    "seed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "account_count": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100
+                    },
+                    "approval_threshold_paise": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000001
+                    },
+                    "start_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "scenario": {
+                        "type": "string",
+                        "enum": ["normal", "timeout_after_commit", "unavailable_before_commit", "review_race"]
+                    },
+                    "script": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Scenario"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "product": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Product"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": ["name", "template"],
+                "example": {
+                    "template": "banking.v1",
+                    "name": "Timeout demo",
+                    "seed": 42,
+                    "scenario": "timeout_after_commit"
+                },
+                "if": {
+                    "properties": {
+                        "template": {
+                            "const": "product.v1"
+                        }
+                    }
+                },
+                "then": {
+                    "required": ["product"],
+                    "properties": {
+                        "product": {
+                            "$ref": "#/components/schemas/Product"
+                        }
+                    }
+                },
+                "else": {
+                    "properties": {
+                        "product": {
+                            "type": "null"
+                        }
+                    }
+                },
+                "description": "A non-null script takes precedence over the selected preset. Use review_race with banking.v1 only.",
+                "examples": [
+                    {
+                        "template": "banking.v1",
+                        "name": "Timeout demo",
+                        "seed": 42,
+                        "scenario": "timeout_after_commit"
+                    },
+                    {
+                        "name": "Product trial",
+                        "template": "product.v1",
+                        "product": {
+                            "collections": {
+                                "tickets": {
+                                    "ticket_1": {
+                                        "open": true
+                                    }
+                                }
+                            },
+                            "actions": {
+                                "close": {
+                                    "collection": "tickets",
+                                    "description": "Close an open ticket.",
+                                    "guards": [
+                                        {
+                                            "left": {
+                                                "field": "open"
+                                            },
+                                            "op": "eq",
+                                            "right": true,
+                                            "code": "already_closed"
+                                        }
+                                    ],
+                                    "changes": [
+                                        {
+                                            "field": "open",
+                                            "op": "set",
+                                            "value": false
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "World": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "generation": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "step": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "virtual_time": {
+                        "type": "string"
+                    },
+                    "bank_base_url": {
+                        "type": "string"
+                    },
+                    "template": {
+                        "type": "string",
+                        "enum": ["banking.v1", "product.v1"]
+                    },
+                    "limits": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/WorldConfig"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "product_base_url": {
+                        "type": "string"
+                    },
+                    "pending": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "accounts": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "transfers": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "next_event_ms": {
+                        "oneOf": [
+                            {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": ["id", "name", "generation", "step", "virtual_time"]
+            },
+            "Snapshot": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "generation": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "step": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": ["id", "name", "generation", "step", "digest", "created_at"]
+            },
+            "Verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "matched": {
+                        "type": "boolean"
+                    },
+                    "through_step": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "first_difference": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "step": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2147483647
+                                    },
+                                    "field": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": ["step", "field"]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": ["matched", "through_step", "first_difference"]
+            },
+            "Credential": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "key_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "template": {
+                        "type": "string",
+                        "enum": ["banking.v1", "product.v1"]
+                    },
+                    "bank_base_url": {
+                        "type": "string"
+                    },
+                    "product_base_url": {
+                        "type": "string"
+                    }
+                },
+                "required": ["token", "key_id", "expires_at", "template"],
+                "oneOf": [
+                    {
+                        "required": ["bank_base_url"]
+                    },
+                    {
+                        "required": ["product_base_url"]
+                    }
+                ],
+                "description": "Secret is returned once. Only give it to a trusted local client."
+            },
+            "Identifier": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                "not": {
+                    "enum": ["__proto__", "constructor", "prototype"]
+                }
+            },
+            "Scalar": {
+                "oneOf": [
+                    {
+                        "type": "string",
+                        "maxLength": 512,
+                        "description": "Up to 512 UTF-8 bytes. No control characters, slashes or angle brackets."
+                    },
+                    {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "Fields": {
+                "type": "object",
+                "propertyNames": {
+                    "$ref": "#/components/schemas/Identifier"
+                },
+                "additionalProperties": {
+                    "$ref": "#/components/schemas/Scalar"
+                },
+                "minProperties": 0,
+                "maxProperties": 32
+            },
+            "Invocation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "action": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "record_id": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "inputs": {
+                        "$ref": "#/components/schemas/Fields"
+                    }
+                },
+                "required": ["action", "record_id"]
+            },
+            "Expression": {
+                "oneOf": [
+                    {
+                        "$ref": "#/components/schemas/Scalar"
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "input": {
+                                "$ref": "#/components/schemas/Identifier"
+                            }
+                        },
+                        "required": ["input"]
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "field": {
+                                "$ref": "#/components/schemas/Identifier"
+                            }
+                        },
+                        "required": ["field"]
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "collection": {
+                                "$ref": "#/components/schemas/Identifier"
+                            },
+                            "via": {
+                                "$ref": "#/components/schemas/Identifier"
+                            },
+                            "field": {
+                                "$ref": "#/components/schemas/Identifier"
+                            }
+                        },
+                        "required": ["collection", "via", "field"]
+                    }
+                ]
+            },
+            "Guard": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "left": {
+                        "$ref": "#/components/schemas/Expression"
+                    },
+                    "op": {
+                        "type": "string",
+                        "enum": ["eq", "ne", "lt", "lte", "gt", "gte"]
+                    },
+                    "right": {
+                        "$ref": "#/components/schemas/Expression"
+                    },
+                    "code": {
+                        "$ref": "#/components/schemas/Identifier"
+                    }
+                },
+                "required": ["left", "op", "right", "code"]
+            },
+            "Change": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "collection": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Identifier"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "via": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Identifier"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "field": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "op": {
+                        "type": "string",
+                        "enum": ["set", "add", "subtract"]
+                    },
+                    "value": {
+                        "$ref": "#/components/schemas/Expression"
+                    }
+                },
+                "required": ["field", "op", "value"]
+            },
+            "FollowUp": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "after_ms": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2592000000
+                    },
+                    "actor": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Identifier"
+                            }
+                        ],
+                        "not": {
+                            "enum": ["agent", "operator"]
+                        }
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "inputs": {
+                        "$ref": "#/components/schemas/Fields"
+                    }
+                },
+                "required": ["after_ms", "actor", "action"]
+            },
+            "ActionRule": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "collection": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                    },
+                    "actor_only": {
+                        "type": "boolean"
+                    },
+                    "create": {
+                        "type": "boolean"
+                    },
+                    "inputs": {
+                        "type": "object",
+                        "propertyNames": {
+                            "$ref": "#/components/schemas/Identifier"
+                        },
+                        "additionalProperties": {
+                            "type": "string",
+                            "enum": ["string", "integer", "boolean"]
+                        },
+                        "maxProperties": 32
+                    },
+                    "guards": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Guard"
+                        },
+                        "maxItems": 32
+                    },
+                    "changes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Change"
+                        },
+                        "maxItems": 32
+                    },
+                    "follow_up": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FollowUp"
+                        },
+                        "maxItems": 8
+                    }
+                },
+                "required": ["collection", "description"]
+            },
+            "Product": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "collections": {
+                        "type": "object",
+                        "propertyNames": {
+                            "$ref": "#/components/schemas/Identifier"
+                        },
+                        "additionalProperties": {
+                            "type": "object",
+                            "propertyNames": {
+                                "$ref": "#/components/schemas/Identifier"
+                            },
+                            "additionalProperties": {
+                                "$ref": "#/components/schemas/Fields"
+                            },
+                            "minProperties": 1,
+                            "maxProperties": 1000
+                        },
+                        "minProperties": 1,
+                        "maxProperties": 16
+                    },
+                    "twin": {
+                        "type": "object",
+                        "required": ["version", "routes"],
+                        "anyOf": [
+                            { "properties": { "routes": { "minItems": 1 } } },
+                            { "required": ["fixtures"], "properties": { "fixtures": { "minItems": 1 } } }
+                        ],
+                        "properties": {
+                            "version": { "type": "string" },
+                            "fixtures": {
+                                "type": "array",
+                                "maxItems": 64,
+                                "description": "Private ordered JSON exchanges per service. Cannot be saved as a marketplace design.",
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["method", "service", "path", "body", "reply"],
+                                    "properties": {
+                                        "service": { "$ref": "#/components/schemas/Identifier" },
+                                        "method": {
+                                            "type": "string",
+                                            "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+                                        },
+                                        "path": { "type": "string" },
+                                        "query": { "type": "object", "additionalProperties": { "type": "string" } },
+                                        "body": {},
+                                        "ignore": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "description": "JSON pointer to an existing volatile body field."
+                                            }
+                                        },
+                                        "reply": {
+                                            "type": "object",
+                                            "required": ["status", "body"],
+                                            "properties": {
+                                                "status": { "type": "integer", "minimum": 200, "maximum": 599 },
+                                                "body": {}
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "routes": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 96,
+                                "items": {
+                                    "type": "object",
+                                    "required": ["method", "path", "service", "collection", "status"]
+                                }
+                            },
+                            "scenarios": { "type": "object" },
+                            "assertions": { "type": "array", "maxItems": 64 }
+                        }
+                    },
+                    "actions": {
+                        "type": "object",
+                        "propertyNames": {
+                            "$ref": "#/components/schemas/Identifier"
+                        },
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/ActionRule"
+                        },
+                        "minProperties": 0,
+                        "maxProperties": 48
+                    }
+                },
+                "required": ["collections", "actions"],
+                "description": "Up to 1,000 records in total. Each collection has a uniform schema. Use empty actions for read-only worlds. Otherwise at least one action must be public.",
+                "example": {
+                    "collections": {
+                        "tickets": {
+                            "ticket_1": {
+                                "open": true
+                            }
+                        }
+                    },
+                    "actions": {
+                        "close": {
+                            "collection": "tickets",
+                            "description": "Close an open ticket.",
+                            "guards": [
+                                {
+                                    "left": {
+                                        "field": "open"
+                                    },
+                                    "op": "eq",
+                                    "right": true,
+                                    "code": "already_closed"
+                                }
+                            ],
+                            "changes": [
+                                {
+                                    "field": "open",
+                                    "op": "set",
+                                    "value": false
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "ProductSchema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "collections": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "name": {
+                                    "$ref": "#/components/schemas/Identifier"
+                                },
+                                "fields": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "$ref": "#/components/schemas/Identifier"
+                                    },
+                                    "additionalProperties": {
+                                        "type": "string",
+                                        "enum": ["string", "integer", "boolean"]
+                                    },
+                                    "maxProperties": 32
+                                }
+                            },
+                            "required": ["name", "fields"]
+                        }
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "name": {
+                                    "$ref": "#/components/schemas/Identifier"
+                                },
+                                "collection": {
+                                    "$ref": "#/components/schemas/Identifier"
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 512
+                                },
+                                "inputs": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "$ref": "#/components/schemas/Identifier"
+                                    },
+                                    "additionalProperties": {
+                                        "type": "string",
+                                        "enum": ["string", "integer", "boolean"]
+                                    },
+                                    "maxProperties": 32
+                                },
+                                "create": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": ["name", "collection", "description", "inputs", "create"]
+                        }
+                    }
+                },
+                "required": ["collections", "actions"]
+            },
+            "ActionRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "record_id": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "inputs": {
+                        "$ref": "#/components/schemas/Fields"
+                    }
+                },
+                "required": ["record_id"],
+                "example": {
+                    "record_id": "ticket_1",
+                    "inputs": {}
+                }
+            },
+            "ActionResult": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "record_id": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "record": {
+                        "$ref": "#/components/schemas/Fields"
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": ["record_id", "record", "at", "replayed"]
+            },
+            "ActionReceipt": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "invocation": {
+                        "$ref": "#/components/schemas/Invocation"
+                    },
+                    "record": {
+                        "$ref": "#/components/schemas/Fields"
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": ["invocation", "record", "at"]
+            },
+            "Record": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "$ref": "#/components/schemas/Identifier"
+                    },
+                    "fields": {
+                        "$ref": "#/components/schemas/Fields"
+                    },
+                    "as_of": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": ["id", "fields"]
+            },
+            "Posting": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "transfer_id": {
+                        "type": "string"
+                    },
+                    "account_id": {
+                        "type": "string"
+                    },
+                    "delta_paise": {
+                        "type": "integer",
+                        "minimum": -100000000,
+                        "maximum": 100000000
+                    },
+                    "posted_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": ["id", "transfer_id", "account_id", "delta_paise", "posted_at"]
+            },
+            "Event": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    }
+                },
+                "required": ["kind"],
+                "additionalProperties": true
+            },
+            "Exchange": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "step": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "actor": {
+                        "type": "string",
+                        "enum": ["operator", "agent"]
+                    },
+                    "command": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "reply": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "status": {
+                                "type": "integer",
+                                "minimum": 100,
+                                "maximum": 599
+                            },
+                            "body": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        },
+                        "required": ["status", "body"]
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Event"
+                        }
+                    },
+                    "before_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                    },
+                    "after_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "recorded_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "step",
+                    "actor",
+                    "command",
+                    "reply",
+                    "events",
+                    "before_ms",
+                    "after_ms",
+                    "digest",
+                    "recorded_at"
+                ]
+            },
+            "State": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "template": {
+                        "type": "string",
+                        "enum": ["banking.v1", "product.v1"]
+                    },
+                    "seed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "start_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "elapsed_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                    },
+                    "ledger": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Posting"
+                        }
+                    },
+                    "transfers": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/Transfer"
+                        }
+                    },
+                    "pending": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "due_ms": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                },
+                                "priority": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2147483647
+                                },
+                                "insertion_seq": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                },
+                                "action": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            },
+                            "required": ["due_ms", "priority", "insertion_seq", "action"]
+                        }
+                    },
+                    "review_policy": {
+                        "type": "string",
+                        "enum": ["allow", "deny"]
+                    },
+                    "fault": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "enum": ["timeout_after_commit", "unavailable_before_commit"]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "accounts": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "customers": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "receipts": {
+                        "type": "object",
+                        "additionalProperties": true
+                    },
+                    "product": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "data": {
+                                "$ref": "#/components/schemas/Product"
+                            },
+                            "receipts": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "$ref": "#/components/schemas/ActionReceipt"
+                                }
+                            }
+                        },
+                        "required": ["data", "receipts"]
+                    },
+                    "step": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "generation": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "checks": { "type": "array", "items": { "type": "object" } },
+                    "active_generation": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "virtual_time": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "origin": {
+                        "type": "string",
+                        "enum": ["create", "reset", "restore"]
+                    },
+                    "snapshot_id": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "version",
+                    "template",
+                    "start_at",
+                    "elapsed_ms",
+                    "pending",
+                    "fault",
+                    "ledger",
+                    "transfers",
+                    "accounts",
+                    "receipts"
+                ]
+            },
+            "Draft": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 480
+                    },
+                    "category": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": ["world", "scenario"]
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/WorldConfig"
+                    }
+                },
+                "required": ["title", "description", "category", "kind", "config"],
+                "description": "Supply a valid starting configuration. A scenario draft retains only its script or compiled preset."
+            },
+            "Listing": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 480
+                    },
+                    "category": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": ["world", "scenario"]
+                    },
+                    "template": {
+                        "type": "string",
+                        "enum": ["banking.v1", "product.v1"]
+                    },
+                    "mine": {
+                        "type": "boolean"
+                    },
+                    "package": {
+                        "type": "object",
+                        "required": ["version", "fingerprint", "routes", "scenarios", "assertions"],
+                        "properties": {
+                            "version": { "type": "string" },
+                            "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                            "routes": { "type": "integer" },
+                            "scenarios": { "type": "integer" },
+                            "assertions": { "type": "integer" }
+                        }
+                    },
+                    "starter": {
+                        "type": "boolean"
+                    },
+                    "published": {
+                        "type": "boolean"
+                    },
+                    "source_id": {
+                        "oneOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "copies": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "published_at": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "definition": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Scenario"
+                            },
+                            {
+                                "$ref": "#/components/schemas/WorldConfig"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "category",
+                    "kind",
+                    "template",
+                    "mine",
+                    "starter",
+                    "published"
+                ]
+            }
+        }
+    }
+}

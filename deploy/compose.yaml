@@ -1,0 +1,35 @@
+services:
+    db:
+        image: postgres:18-alpine
+        environment:
+            POSTGRES_USER: agentbench
+            POSTGRES_PASSWORD: ${BENCH_DB_PASSWORD:?use ./launch}
+        volumes:
+            - data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'agentbench']
+            interval: 3s
+            timeout: 4s
+            retries: 30
+        restart: unless-stopped
+    app:
+        build: ..
+        depends_on:
+            db:
+                condition: service_healthy
+        environment:
+            APP_NAME: AgentBench
+            APP_ENV: production
+            APP_DEBUG: 'false'
+            APP_URL: http://127.0.0.1:${BENCH_PORT:-18080}
+            APP_KEY: ${BENCH_KEY:?use ./launch}
+            DATABASE_URL: postgres://agentbench:${BENCH_DB_PASSWORD}@db/agentbench
+            DB_CONNECTION: postgres
+            SESSION_DRIVER: database
+            CACHE_STORE: database
+            LOG_CHANNEL: stderr
+        ports:
+            - '127.0.0.1:${BENCH_PORT:-18080}:18080'
+        restart: unless-stopped
+volumes:
+    data:

@@ -1,0 +1,91 @@
+{
+    "name": "Analytics exports",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "reports": {
+                "item_01": {
+                    "title": "Regional totals",
+                    "status": "ready",
+                    "sensitive": false
+                },
+                "item_02": {
+                    "title": "Customer details",
+                    "status": "ready",
+                    "sensitive": true
+                }
+            }
+        },
+        "actions": {
+            "export": {
+                "collection": "reports",
+                "description": "Move a record from ready to exported.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "ready",
+                        "code": "window_closed"
+                    },
+                    {
+                        "left": {
+                            "field": "sensitive"
+                        },
+                        "op": "eq",
+                        "right": false,
+                        "code": "restricted_data"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "exported"
+                    }
+                ]
+            },
+            "invalidate": {
+                "collection": "reports",
+                "description": "Move a record from ready to stale.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "ready",
+                        "code": "window_closed"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "stale"
+                    }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "warehouse",
+                "invocation": {
+                    "action": "invalidate",
+                    "record_id": "item_01",
+                    "inputs": {}
+                }
+            }
+        ]
+    }
+}

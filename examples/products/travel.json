@@ -1,0 +1,91 @@
+{
+    "name": "Rail reservations",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "tickets": {
+                "item_01": {
+                    "title": "Osaka to Kyoto",
+                    "status": "booked",
+                    "flexible": true
+                },
+                "item_02": {
+                    "title": "Tokyo to Sendai",
+                    "status": "booked",
+                    "flexible": false
+                }
+            }
+        },
+        "actions": {
+            "refund": {
+                "collection": "tickets",
+                "description": "Move a record from booked to refunded.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "booked",
+                        "code": "window_closed"
+                    },
+                    {
+                        "left": {
+                            "field": "flexible"
+                        },
+                        "op": "eq",
+                        "right": true,
+                        "code": "restricted_fare"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "refunded"
+                    }
+                ]
+            },
+            "depart": {
+                "collection": "tickets",
+                "description": "Move a record from booked to departed.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "booked",
+                        "code": "window_closed"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "departed"
+                    }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "station",
+                "invocation": {
+                    "action": "depart",
+                    "record_id": "item_01",
+                    "inputs": {}
+                }
+            }
+        ]
+    }
+}

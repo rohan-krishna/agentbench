@@ -1,0 +1,91 @@
+{
+    "name": "Sales pipeline",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "leads": {
+                "item_01": {
+                    "title": "Juniper Labs",
+                    "status": "open",
+                    "consent": true
+                },
+                "item_02": {
+                    "title": "Harbor Studios",
+                    "status": "open",
+                    "consent": false
+                }
+            }
+        },
+        "actions": {
+            "qualify": {
+                "collection": "leads",
+                "description": "Move a record from open to qualified.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "open",
+                        "code": "window_closed"
+                    },
+                    {
+                        "left": {
+                            "field": "consent"
+                        },
+                        "op": "eq",
+                        "right": true,
+                        "code": "no_consent"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "qualified"
+                    }
+                ]
+            },
+            "withdraw": {
+                "collection": "leads",
+                "description": "Move a record from open to lost.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "open",
+                        "code": "window_closed"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "lost"
+                    }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "prospect",
+                "invocation": {
+                    "action": "withdraw",
+                    "record_id": "item_01",
+                    "inputs": {}
+                }
+            }
+        ]
+    }
+}

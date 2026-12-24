@@ -1,0 +1,218 @@
+{
+    "name": "Refund across services",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "orders": {
+                "ord_01": {
+                    "item": "sku_01",
+                    "status": "paid",
+                    "units": 2,
+                    "refund_cents": 0,
+                    "total_cents": 8500,
+                    "notified": false
+                },
+                "ord_02": {
+                    "item": "sku_01",
+                    "status": "shipped",
+                    "units": 1,
+                    "refund_cents": 0,
+                    "total_cents": 4250,
+                    "notified": false
+                }
+            },
+            "inventory": {
+                "sku_01": {
+                    "available": 7,
+                    "title": "Field jacket"
+                }
+            }
+        },
+        "actions": {
+            "refund": {
+                "collection": "orders",
+                "description": "Refund an unshipped order and return its units to stock.",
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "paid",
+                        "code": "not_refundable"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "refunded"
+                    },
+                    {
+                        "field": "refund_cents",
+                        "op": "set",
+                        "value": {
+                            "field": "total_cents"
+                        }
+                    },
+                    {
+                        "collection": "inventory",
+                        "via": "item",
+                        "field": "available",
+                        "op": "add",
+                        "value": {
+                            "field": "units"
+                        }
+                    }
+                ],
+                "follow_up": [
+                    {
+                        "after_ms": 30000,
+                        "actor": "mailer",
+                        "action": "notify"
+                    }
+                ]
+            },
+            "ship": {
+                "collection": "orders",
+                "description": "Dispatch a paid order.",
+                "actor_only": true,
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "paid",
+                        "code": "not_paid"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "shipped"
+                    }
+                ]
+            },
+            "notify": {
+                "collection": "orders",
+                "actor_only": true,
+                "description": "Simulate delivery to the customer inbox.",
+                "changes": [
+                    {
+                        "field": "notified",
+                        "op": "set",
+                        "value": true
+                    }
+                ]
+            }
+        },
+        "twin": {
+            "version": "1.0.0",
+            "routes": [
+                {
+                    "service": "store",
+                    "method": "GET",
+                    "path": "/v2/orders/{id}",
+                    "status": 200,
+                    "collection": "orders",
+                    "output": {
+                        "id": "id",
+                        "status": "status",
+                        "refund.cents": "refund_cents"
+                    }
+                },
+                {
+                    "service": "store",
+                    "method": "POST",
+                    "path": "/v2/orders/{id}/refund",
+                    "status": 200,
+                    "collection": "orders",
+                    "output": {
+                        "id": "id",
+                        "status": "status",
+                        "refund.cents": "refund_cents"
+                    },
+                    "action": "refund",
+                    "errors": {
+                        "not_refundable": {
+                            "status": 409,
+                            "body": {
+                                "reason": "already shipped"
+                            }
+                        }
+                    }
+                },
+                {
+                    "service": "warehouse",
+                    "method": "GET",
+                    "path": "/stock/{sku}",
+                    "collection": "inventory",
+                    "status": 200,
+                    "output": {
+                        "available": "available"
+                    }
+                },
+                {
+                    "service": "mail",
+                    "method": "GET",
+                    "path": "/deliveries/{id}",
+                    "collection": "orders",
+                    "status": 200,
+                    "output": {
+                        "sent": "notified"
+                    }
+                }
+            ],
+            "scenarios": {
+                "Normal": {
+                    "version": 1,
+                    "review_policy": "allow",
+                    "events": []
+                },
+                "Timeout and race": {
+                    "version": 1,
+                    "review_policy": "allow",
+                    "fault": "timeout_after_commit",
+                    "events": [
+                        {
+                            "after_ms": 60000,
+                            "kind": "run_action",
+                            "actor": "warehouse",
+                            "invocation": {
+                                "action": "ship",
+                                "record_id": "ord_01"
+                            }
+                        }
+                    ]
+                }
+            },
+            "assertions": [
+                {
+                    "collection": "orders",
+                    "id": "ord_01",
+                    "field": "status",
+                    "equals": "refunded"
+                },
+                {
+                    "collection": "inventory",
+                    "id": "sku_01",
+                    "field": "available",
+                    "equals": 9
+                },
+                {
+                    "collection": "orders",
+                    "id": "ord_01",
+                    "field": "notified",
+                    "equals": true
+                }
+            ]
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "events": []
+    }
+}

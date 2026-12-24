@@ -1,0 +1,73 @@
+[
+    {
+        "request": {
+            "method": "POST",
+            "service": "store",
+            "path": "/v2/orders/ord_01/refund"
+        },
+        "status": 200,
+        "body": {
+            "id": "ord_01",
+            "status": "refunded",
+            "refund": {
+                "cents": 8500
+            }
+        }
+    },
+    {
+        "request": {
+            "method": "GET",
+            "service": "warehouse",
+            "path": "/stock/sku_01"
+        },
+        "status": 200,
+        "body": {
+            "available": 9
+        }
+    },
+    {
+        "request": {
+            "method": "GET",
+            "service": "mail",
+            "path": "/deliveries/ord_01"
+        },
+        "status": 200,
+        "body": {
+            "sent": false
+        }
+    },
+    {
+        "advance_ms": 30000,
+        "assertions": [
+            {
+                "collection": "orders",
+                "id": "ord_01",
+                "field": "status",
+                "equals": "refunded"
+            },
+            {
+                "collection": "inventory",
+                "id": "sku_01",
+                "field": "available",
+                "equals": 9
+            },
+            {
+                "collection": "orders",
+                "id": "ord_01",
+                "field": "notified",
+                "equals": true
+            }
+        ]
+    },
+    {
+        "request": {
+            "method": "GET",
+            "service": "mail",
+            "path": "/deliveries/ord_01"
+        },
+        "status": 200,
+        "body": {
+            "sent": true
+        }
+    }
+]

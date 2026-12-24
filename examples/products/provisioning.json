@@ -1,0 +1,45 @@
+{
+    "name": "Workspace provisioning",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "workspaces": {
+                "team_01": { "status": "draft", "seats": 0, "quota": 25 },
+                "team_02": { "status": "draft", "seats": 0, "quota": 5 }
+            }
+        },
+        "actions": {
+            "provision": {
+                "collection": "workspaces",
+                "description": "Request a workspace with a seat count within quota.",
+                "inputs": { "seats": "integer" },
+                "guards": [
+                    { "left": { "field": "status" }, "op": "eq", "right": "draft", "code": "already_requested" },
+                    { "left": { "input": "seats" }, "op": "gt", "right": 0, "code": "invalid_seats" },
+                    { "left": { "input": "seats" }, "op": "lte", "right": { "field": "quota" }, "code": "over_quota" }
+                ],
+                "changes": [
+                    { "field": "seats", "op": "set", "value": { "input": "seats" } },
+                    { "field": "status", "op": "set", "value": "pending" }
+                ],
+                "follow_up": [{ "after_ms": 45000, "actor": "provisioner", "action": "activate" }]
+            },
+            "cancel": {
+                "collection": "workspaces",
+                "description": "Cancel a pending request.",
+                "guards": [{ "left": { "field": "status" }, "op": "eq", "right": "pending", "code": "not_pending" }],
+                "changes": [
+                    { "field": "status", "op": "set", "value": "cancelled" },
+                    { "field": "seats", "op": "set", "value": 0 }
+                ]
+            },
+            "activate": {
+                "collection": "workspaces",
+                "actor_only": true,
+                "description": "Activate a pending workspace.",
+                "guards": [{ "left": { "field": "status" }, "op": "eq", "right": "pending", "code": "cancelled" }],
+                "changes": [{ "field": "status", "op": "set", "value": "active" }]
+            }
+        }
+    }
+}

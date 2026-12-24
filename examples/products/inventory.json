@@ -1,0 +1,63 @@
+{
+    "name": "Last item in stock",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "items": {
+                "sku_01": { "name": "Canvas tote", "available": 1, "reserved": 0 },
+                "sku_02": { "name": "Travel pouch", "available": 8, "reserved": 0 }
+            }
+        },
+        "actions": {
+            "reserve": {
+                "collection": "items",
+                "description": "Hold units from available stock.",
+                "inputs": { "quantity": "integer" },
+                "guards": [
+                    { "left": { "input": "quantity" }, "op": "gt", "right": 0, "code": "invalid_quantity" },
+                    {
+                        "left": { "field": "available" },
+                        "op": "gte",
+                        "right": { "input": "quantity" },
+                        "code": "out_of_stock"
+                    }
+                ],
+                "changes": [
+                    { "field": "available", "op": "subtract", "value": { "input": "quantity" } },
+                    { "field": "reserved", "op": "add", "value": { "input": "quantity" } }
+                ]
+            },
+            "release": {
+                "collection": "items",
+                "description": "Return reserved units to inventory.",
+                "inputs": { "quantity": "integer" },
+                "guards": [
+                    { "left": { "input": "quantity" }, "op": "gt", "right": 0, "code": "invalid_quantity" },
+                    {
+                        "left": { "field": "reserved" },
+                        "op": "gte",
+                        "right": { "input": "quantity" },
+                        "code": "nothing_reserved"
+                    }
+                ],
+                "changes": [
+                    { "field": "reserved", "op": "subtract", "value": { "input": "quantity" } },
+                    { "field": "available", "op": "add", "value": { "input": "quantity" } }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "other_shopper",
+                "invocation": { "action": "reserve", "record_id": "sku_01", "inputs": { "quantity": 1 } }
+            }
+        ]
+    }
+}

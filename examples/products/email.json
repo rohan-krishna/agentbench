@@ -1,0 +1,91 @@
+{
+    "name": "Outbox approval",
+    "template": "product.v1",
+    "product": {
+        "collections": {
+            "drafts": {
+                "item_01": {
+                    "title": "Quarterly update",
+                    "status": "draft",
+                    "approved": true
+                },
+                "item_02": {
+                    "title": "Legal notice",
+                    "status": "draft",
+                    "approved": false
+                }
+            }
+        },
+        "actions": {
+            "send": {
+                "collection": "drafts",
+                "description": "Move a record from draft to sent.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "draft",
+                        "code": "window_closed"
+                    },
+                    {
+                        "left": {
+                            "field": "approved"
+                        },
+                        "op": "eq",
+                        "right": true,
+                        "code": "approval_missing"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "sent"
+                    }
+                ]
+            },
+            "expire": {
+                "collection": "drafts",
+                "description": "Move a record from draft to expired.",
+                "inputs": {},
+                "guards": [
+                    {
+                        "left": {
+                            "field": "status"
+                        },
+                        "op": "eq",
+                        "right": "draft",
+                        "code": "window_closed"
+                    }
+                ],
+                "changes": [
+                    {
+                        "field": "status",
+                        "op": "set",
+                        "value": "expired"
+                    }
+                ]
+            }
+        }
+    },
+    "script": {
+        "version": 1,
+        "review_policy": "allow",
+        "fault": null,
+        "events": [
+            {
+                "after_ms": 30000,
+                "kind": "run_action",
+                "actor": "mail_service",
+                "invocation": {
+                    "action": "expire",
+                    "record_id": "item_01",
+                    "inputs": {}
+                }
+            }
+        ]
+    }
+}
